@@ -1,0 +1,23 @@
+# Builds on a fresh Ubuntu and runs rows 1 to 13 of the specification.
+name: check
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  rows:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools the script uses (nc, pgrep)
+        run: sudo apt-get install -y netcat-openbsd procps build-essential
+      - name: make from a clean tree
+        run: make clean && make
+      - name: Rows 1 to 13
+        run: bash tests/check.sh

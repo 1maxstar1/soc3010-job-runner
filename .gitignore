@@ -1,0 +1,11 @@
+# built programs
+/server
+/worker
+/client
+*.o
+
+# runtime state of the server: never in the repository
+jobs.log
+out/
+
+.DS_Store
