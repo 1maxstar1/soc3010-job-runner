@@ -3,7 +3,7 @@
 SOC 3010 Operating Systems, Inha University in Tashkent: term project.
 
 **Team number:** TODO  
-**Team leader:** TODO
+**Team leader:** Ayubkhon Anvarov (U2010034)
 
 A small distributed job runner in C for Ubuntu Linux. A user submits a shell
 command from one machine and it runs on another. The system tracks every job,
@@ -24,7 +24,7 @@ server is killed with `kill -9`.
 | Scheduler and policy | TODO | `src/server.c`: `pick_next`, `effective_prio`, `dispatch` |
 | Worker and limits | TODO | `src/worker.c` |
 | Durability and recovery | TODO | `src/server.c`: `apply`, `journal_line`, `set_state`, `recover`, `serve_worker` (disconnect), `do_cancel` |
-| Operations and report (and testing and load) | TODO | `Makefile`, `tests/check.sh`, `.github/workflows/check.yml`, `report.pdf` |
+| Operations and report (and testing and load) | Ayubkhon Anvarov (U2010034) | `Makefile`, `tests/check.sh`, `.github/workflows/check.yml`, `report.pdf` |
 
 ## Build and run
 
