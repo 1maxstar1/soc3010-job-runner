@@ -20,10 +20,10 @@ server is killed with `kill -9`.
 
 | Component | Owner | Files |
 |---|---|---|
-| Protocol and client | TODO | `src/client.c`, `src/common.h`, `docs/protocol.md` |
-| Scheduler and policy | TODO | `src/server.c`: `pick_next`, `effective_prio`, `dispatch` |
-| Worker and limits | TODO | `src/worker.c` |
-| Durability and recovery | TODO | `src/server.c`: `apply`, `journal_line`, `set_state`, `recover`, `serve_worker` (disconnect), `do_cancel` |
+| Protocol and client | Otabek Ibragimov (U2310094) | `src/client.c`, `src/common.h`, `docs/protocol.md` |
+| Scheduler and policy | Ruslanbek Bozorov (U2310063) | `src/server.c`: `pick_next`, `effective_prio`, `dispatch` |
+| Worker and limits | Denis Tagayev (U2310263) | `src/worker.c` |
+| Durability and recovery | Abdulbosit Yo'ldoshev (U2310293) | `src/server.c`: `apply`, `journal_line`, `set_state`, `recover`, `serve_worker` (disconnect), `do_cancel` |
 | Operations and report (and testing and load) | Ayubkhon Anvarov (U2010034) | `Makefile`, `tests/check.sh`, `.github/workflows/check.yml`, `report.pdf` |
 
 ## Build and run
