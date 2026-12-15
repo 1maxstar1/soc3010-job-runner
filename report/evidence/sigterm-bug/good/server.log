@@ -1,0 +1,7 @@
+server: listening on port 5050
+server: worker 1 connected, K=1
+server: accepted T00-1 (timeout 60, priority 0): sleep 30
+server: sent T00-1 to worker 1 (priority 0, waited 0s, effective 0)
+server: T00-1 finished on worker 1: KILLED SIGNAL 9
+server: worker 1 disconnected
+server: SIGTERM, closing the listening socket and exiting
