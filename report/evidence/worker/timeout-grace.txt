@@ -1,0 +1,32 @@
+[14:39:28] uname: Darwin 25.6.0; worker built from ee69f92 + timeout-grace change
+
+[14:39:29] == 1. SIGTERM ends it
+[14:39:29] $ client submit 'sleep 100' 2  ->  T00-1
+[14:39:33] $ client status T00-1  ->  T00-1 KILLED TIMEOUT
+[14:39:33] $ pgrep -xf 'sleep 100'  ->  []
+[14:39:33] $ client fetch T00-1  ->  []
+
+[14:39:33] == 2. job ignores SIGTERM: SIGKILL after 1 s
+[14:39:33] $ client submit 'trap "" TERM; sleep 100' 2  ->  T00-2
+[14:39:37] $ client status T00-2  ->  T00-2 KILLED TIMEOUT
+[14:39:37] $ pgrep -xf 'sleep 100'  ->  []
+[14:39:37] $ client fetch T00-2  ->  []
+
+[14:39:37] == 3. job cleans up on SIGTERM (why the grace matters)
+[14:39:37] $ client submit 'trap "echo cleaned up; exit 1" TERM; sleep 100' 2  ->  T00-3
+[14:39:41] $ client status T00-3  ->  T00-3 KILLED TIMEOUT
+[14:39:41] $ pgrep -xf 'sleep 100'  ->  []
+[14:39:41] $ client fetch T00-3  ->  [Terminated: 15 cleaned up ]
+
+[14:39:41] == worker log
+worker: connected to 127.0.0.1:5050, K=1
+worker: started T00-1 (pid 24228, timeout 2s): sleep 100
+worker: T00-1 ran out of time, killing it
+worker: T00-1 finished: TIMEOUT 0, 0 bytes of output
+worker: started T00-2 (pid 24245, timeout 2s): trap "" TERM; sleep 100
+worker: T00-2 ran out of time, killing it
+worker: T00-2 still running after SIGTERM, sending SIGKILL
+worker: T00-2 finished: TIMEOUT 0, 0 bytes of output
+worker: started T00-3 (pid 24265, timeout 2s): trap "echo cleaned up; exit 1" TERM; sleep 100
+worker: T00-3 ran out of time, killing it
+worker: T00-3 finished: TIMEOUT 0, 26 bytes of output
