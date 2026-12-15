@@ -1,0 +1,7 @@
+[14:38:36] uname: Darwin 25.6.0
+[14:38:37] server pid 24112, worker pid 24115
+[14:38:37] $ client submit "sleep 30" 60  ->  T00-1
+[14:38:38] $ kill -TERM 24115
+[14:38:40] after 2 s: worker exited
+[14:38:40] $ client status T00-1  ->  T00-1 KILLED SIGNAL 9
+[14:38:40] $ pgrep -xf 'sleep 30'  ->  
