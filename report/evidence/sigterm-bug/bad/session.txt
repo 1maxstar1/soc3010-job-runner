@@ -1,0 +1,10 @@
+[14:37:21] uname: Darwin 25.6.0
+[14:37:22] server pid 22587, worker pid 22589
+[14:37:23] $ client submit "sleep 30" 60  ->  T00-1
+[14:37:24] $ kill -TERM 22589
+[14:37:26] after 2 s: worker 22589 STILL ALIVE
+[14:37:26] $ client status T00-1  ->  T00-1 RUNNING
+[14:37:26] $ pgrep -xf 'sleep 30'  ->  22597 
+[14:37:26] where is the worker stuck? $ sample 22589 1
+[14:37:27] cleanup: kill -9 22589
+[14:37:27] cleanup: pkill -xf 'sleep 30'

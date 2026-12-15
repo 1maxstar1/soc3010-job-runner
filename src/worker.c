@@ -35,8 +35,11 @@ struct wjob {
     size_t len, cap;
     long deadline;      /* milliseconds, monotonic clock */
     enum reason why;    /* set BEFORE we kill it */
+    long kill_at;       /* timeout grace: SIGKILL the group at this time, 0 = none */
     int reaped, status;
 };
+
+#define GRACE_MS 1000   /* a timed-out job gets this long to clean up after SIGTERM */
 
 static struct wjob jobs[MAX_JOBS];
 static int server_fd = -1;
@@ -124,11 +127,20 @@ static void run_job(const char *id, int timeout, const char *cmd)
     printf("worker: started %s (pid %d, timeout %ds): %s\n", id, (int)pid, timeout, cmd);
 }
 
+/* Timeout: SIGTERM first, so the job can clean up; the main loop sends
+ * SIGKILL at kill_at if the job is still not over. Cancel and shutdown:
+ * SIGKILL at once. */
 static void kill_job(struct wjob *j, enum reason why)
 {
     if (j->why == NONE)
         j->why = why;                    /* remember why, then kill */
-    kill(-j->pid, SIGKILL);              /* the whole process group */
+    if (why == TIMEOUT) {
+        kill(-j->pid, SIGTERM);          /* the whole process group */
+        j->kill_at = now_ms() + GRACE_MS;
+    } else {
+        kill(-j->pid, SIGKILL);
+        j->kill_at = 0;
+    }
 }
 
 /* ---------- finishing a job ---------------------------------------------- */
@@ -230,7 +242,9 @@ static void shut_down(const char *why)
 
     printf("worker: %s, killing %s jobs\n", why, "running");
     for (i = 0; i < MAX_JOBS; i++)
-        if (jobs[i].used && !jobs[i].reaped)
+        /* kill_at: a timed-out job in its grace second; its shell may be
+         * reaped already while the rest of its group still runs */
+        if (jobs[i].used && (!jobs[i].reaped || jobs[i].kill_at))
             kill_job(&jobs[i], SHUTDOWN);
     for (i = 0; i < MAX_JOBS; i++) {
         struct wjob *j = &jobs[i];
@@ -337,8 +351,8 @@ int main(int argc, char **argv)
                 p[n].events = POLLIN;
                 map[n++] = i;
             }
-            if (j->why == NONE) {        /* sleep no longer than the next deadline */
-                long left = j->deadline - now;
+            if (j->why == NONE || j->kill_at) {  /* sleep no longer than the next deadline */
+                long left = (j->why == NONE ? j->deadline : j->kill_at) - now;
                 if (left < 0)
                     left = 0;
                 if (wait_ms < 0 || left < wait_ms)
@@ -377,6 +391,10 @@ int main(int argc, char **argv)
             if (jobs[i].used && jobs[i].why == NONE && now >= jobs[i].deadline) {
                 printf("worker: %s ran out of time, killing it\n", jobs[i].id);
                 kill_job(&jobs[i], TIMEOUT);
+            } else if (jobs[i].used && jobs[i].kill_at && now >= jobs[i].kill_at) {
+                printf("worker: %s still running after SIGTERM, sending SIGKILL\n", jobs[i].id);
+                kill(-jobs[i].pid, SIGKILL);
+                jobs[i].kill_at = 0;
             }
 
         if (p[1].revents & (POLLIN | POLLHUP | POLLERR)) {

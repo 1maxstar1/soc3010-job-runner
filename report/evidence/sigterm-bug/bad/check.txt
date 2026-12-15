@@ -1,0 +1,21 @@
+PASS  row 1: build, both start lines printed
+PASS  row 2: echo hello: T00-1 DONE 0, output hello
+PASS  row 3: exit codes and stderr captured
+PASS  row 4: timeout kills the whole job
+PASS  row 5: cancel of a running job
+PASS  row 6: K=1 respected (at most 1 running), all three DONE 0
+PASS  row 7: 8 clients: 8 ids in 0s, all DONE 0 in 16s
+PASS  row 8: a silent client does not block a submit (T00-17)
+tests/check.sh: line 211: 23541 Terminated: 15          ( sleep 12 | nc 127.0.0.1 "$PORT" > /dev/null 2>&1 )
+PASS  row 9: unknown id
+PASS  row 10: no zombie under the worker
+PASS  row 11: descriptors: server       10 ->       10, worker       10 ->       10
+      row 12, status: wanted 'T00-118 KILLED SIGNAL 9' (exit 0), got 'T00-118 RUNNING' (exit 0)
+      row 12: sleep 30 still running
+      row 12: worker still alive
+FAIL  row 12: SIGTERM handling
+tests/check.sh: line 42: 24033 Killed: 9               ./server "$PORT" >> "$LOGS/server.out" 2>&1
+PASS  row 13: kill -9 and restart: T00-1 T00-2 T00-3 kept, new id T00-4
+
+1 ROW(S) FAILED
+logs of this run: /var/folders/mg/8392vstx2n11g4zhp27qtb0r0000gn/T/tmp.kB4V7zkPp7
