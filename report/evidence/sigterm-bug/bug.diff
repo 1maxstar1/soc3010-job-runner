@@ -1,0 +1,13 @@
+The change that was applied to src/worker.c (at ee69f92) to bring the bug back
+for this run; "git checkout src/worker.c" restored the fix afterwards.
+
+-        for (i = 0; i < n; i++)
+-            p[i].revents = 0;
+-        if (poll(p, (nfds_t)n, wait_ms) < 0) {
+-            /* Interrupted by a signal: revents says nothing, so poll again.
+-             * The handler wrote to the self-pipe, which wakes the next poll. */
+-            if (errno == EINTR)
+-                continue;
+-            perror("poll");
++        if (poll(p, (nfds_t)n, wait_ms) < 0 && errno != EINTR) {
++            perror("poll");
