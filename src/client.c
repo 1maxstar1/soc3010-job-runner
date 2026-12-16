@@ -6,12 +6,19 @@
  *   ./client <host> <port> fetch  <id>
  *
  * Exit codes: 0 ok, 1 "already finished" / "not finished",
- *             2 unknown id, 3 cannot connect, 4 bad usage or server error.
+ *             2 unknown id, 3 cannot connect, 4 bad usage, server error,
+ *             or no answer within ANSWER_TIMEOUT seconds.
  */
 #include <netdb.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 
 #include "common.h"
+
+/* The longest the server rightly waits before it answers is a cancel of a
+ * running job (CANCEL_WAIT, 3 s); a server that says nothing for 10 s is stuck,
+ * or is not our server. */
+#define ANSWER_TIMEOUT 10
 
 static void usage(void)
 {
@@ -114,6 +121,12 @@ int main(int argc, char **argv)
     }
 
     fd = connect_or_exit(argv[1], argv[2]);
+    {
+        /* every read on fd now gives up after ANSWER_TIMEOUT seconds and
+         * fails with errno EAGAIN (EWOULDBLOCK), instead of waiting forever */
+        struct timeval tv = { ANSWER_TIMEOUT, 0 };
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+    }
 
     if (strcmp(verb, "submit") == 0) {
         if (send_line(fd, "SUBMIT %ld %ld %s", timeout, prio, argv[4]) != 0)
@@ -128,6 +141,10 @@ int main(int argc, char **argv)
             goto lost;
     }
 
+    /* recv_line returns 0 both when the server closes the connection (read
+     * gives 0, errno untouched) and when the time runs out (read gives -1,
+     * errno EAGAIN). errno = 0 first, so that "lost:" can tell them apart. */
+    errno = 0;
     if (!recv_line(fd, answer, sizeof answer))
         goto lost;
     id = argv[4];
@@ -175,7 +192,10 @@ int main(int argc, char **argv)
     return 4;
 
 lost:
-    fprintf(stderr, "client: the server closed the connection\n");
+    if (errno == EAGAIN || errno == EWOULDBLOCK)
+        fprintf(stderr, "client: no answer from %s:%s\n", argv[1], argv[2]);
+    else
+        fprintf(stderr, "client: the server closed the connection\n");
     close(fd);
     return 4;
 }
