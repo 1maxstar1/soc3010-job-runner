@@ -30,6 +30,10 @@ exit 0; `STATE` → `<id> <state>`, exit 0; `FINISHED` → `<id> ALREADY FINISHE
 exit 1; `NOTDONE` → `<id> NOT FINISHED` on stderr, exit 1; `UNKNOWN` →
 `<id> UNKNOWN`, exit 2.
 
+The client waits at most 10 seconds for the server to send anything (the longest
+the server rightly waits is a cancel, 3 s); after that it prints
+`client: no answer from <host>:<port>` on stderr and exits with 4.
+
 ## Worker ↔ server
 
 | Message | Sent by | Fields | Meaning |
