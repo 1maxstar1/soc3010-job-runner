@@ -1,0 +1,39 @@
+# Talking to the server by hand with nc, one request per connection.
+# server and worker on 127.0.0.1:5050, Darwin 25.6.0, 2026-12-16 19:57
+
+$ printf 'SUBMIT 10 0 echo hi\n' | nc 127.0.0.1 5050
+ID T00-1
+
+$ printf 'STATUS T00-1\n' | nc 127.0.0.1 5050
+STATE T00-1 DONE 0
+
+$ printf 'FETCH T00-1\n' | nc 127.0.0.1 5050
+OUTPUT T00-1 3
+hi
+
+$ printf 'SUBMIT 60 0 sleep 30\n' | nc 127.0.0.1 5050
+ID T00-2
+
+$ printf 'STATUS T00-2\n' | nc 127.0.0.1 5050
+STATE T00-2 RUNNING
+
+$ printf 'FETCH T00-2\n' | nc 127.0.0.1 5050
+NOTDONE T00-2
+
+$ printf 'CANCEL T00-2\n' | nc 127.0.0.1 5050
+CANCELLED T00-2
+
+$ printf 'CANCEL T00-1\n' | nc 127.0.0.1 5050
+FINISHED T00-1
+
+$ printf 'STATUS T00-99\n' | nc 127.0.0.1 5050
+UNKNOWN T00-99
+
+$ printf 'HELLO\n' | nc 127.0.0.1 5050
+ERR unknown request
+
+# FETCH answer, byte by byte (od -c): the length prefix, then exactly 3 bytes
+$ printf 'FETCH T00-1\n' | nc 127.0.0.1 5050 | od -c
+0000000    O   U   T   P   U   T       T   0   0   -   1       3  \n   h
+0000020    i  \n                                                        
+0000022
