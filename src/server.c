@@ -524,20 +524,23 @@ static void *serve(void *arg)
     char line[MAX_LINE], id[64];
 
     free(arg);
-    if (recv_line(fd, line, sizeof line)) {
-        if (sscanf(line, "HELLO %d", &k) == 1) {
-            serve_worker(fd, k);
-        } else if (strncmp(line, "SUBMIT ", 7) == 0) {
+    if (!recv_line(fd, line, sizeof line)) {
+        /* it closed, or died, before it sent one whole line: nothing happened */
+        printf("server: client connected and left without a request\n");
+    } else if (sscanf(line, "HELLO %d", &k) == 1) {
+        serve_worker(fd, k);                 /* prints "worker N connected" */
+    } else {
+        printf("server: client connected: %.40s\n", line);
+        if (strncmp(line, "SUBMIT ", 7) == 0)
             do_submit(fd, line);
-        } else if (sscanf(line, "STATUS %63s", id) == 1) {
+        else if (sscanf(line, "STATUS %63s", id) == 1)
             do_status(fd, id);
-        } else if (sscanf(line, "CANCEL %63s", id) == 1) {
+        else if (sscanf(line, "CANCEL %63s", id) == 1)
             do_cancel(fd, id);
-        } else if (sscanf(line, "FETCH %63s", id) == 1) {
+        else if (sscanf(line, "FETCH %63s", id) == 1)
             do_fetch(fd, id);
-        } else {
+        else
             send_line(fd, "ERR unknown request");
-        }
     }
     close(fd);                               /* every connection we finish with */
     return NULL;
