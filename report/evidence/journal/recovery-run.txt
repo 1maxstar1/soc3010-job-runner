@@ -1,0 +1,20 @@
+$ PORT=5050 bash tests/recovery.sh   (macOS, 2026-12-18)
+case 1: torn last line
+ok    T6-1 ran to DONE 0
+      jobs.log now ends with: STATE T6-1 RUN   (no newline)
+ok    status after restart: T6-1 DONE 0 (torn line ignored)
+ok    jobs.log ends with a newline again (torn line cut)
+ok    no torn line left in jobs.log
+ok    next submit got the next id: T6-1 -> T6-2
+
+case 2: nothing queued is lost
+      submitted T6-1 (sleep 3) and T6-2 T6-3 T6-4 T6-5 T6-6 (echo); killing the server
+ok    T6-1 (sleep 3) DONE 0
+ok    T6-2 DONE 0, fetch gives 'one'
+ok    T6-3 DONE 0, fetch gives 'two'
+ok    T6-4 DONE 0, fetch gives 'three'
+ok    T6-5 DONE 0, fetch gives 'four'
+ok    T6-6 DONE 0, fetch gives 'five'
+ok    every id appears once in the SUBMIT lines (6 lines)
+
+RECOVERY OK

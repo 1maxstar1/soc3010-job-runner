@@ -270,7 +270,21 @@ static void out_path(const struct job *j, char *buf, size_t size)
     snprintf(buf, size, OUT_DIR "/%s", j->id);
 }
 
-/* Written and on the disk before the job is journalled as finished. */
+/* A new file's name lives in its directory: fsync the directory too, or after
+ * a power cut the file itself may be missing. Returns 0, or -1. */
+static int fsync_dir(const char *dir)
+{
+    int fd = open(dir, O_RDONLY), r;
+
+    if (fd < 0)
+        return -1;
+    r = fsync(fd);
+    close(fd);
+    return r;
+}
+
+/* Written and on the disk, name included, before the job is journalled as
+ * finished. */
 static int save_output(const struct job *j, const char *data, size_t n)
 {
     char path[64];
@@ -284,6 +298,8 @@ static int save_output(const struct job *j, const char *data, size_t n)
     if (r == 0)
         r = fsync(fd);
     close(fd);
+    if (r == 0)
+        r = fsync_dir(OUT_DIR);              /* the name out/<id> is durable too */
     return r;
 }
 
@@ -577,6 +593,8 @@ static void recover(int *jobs_found, int *requeued)
         perror("server: " JOURNAL);
         exit(1);
     }
+    if (fsync_dir(".") != 0)                 /* a new jobs.log must survive a power cut */
+        perror("server: fsync of the journal's directory");
     *jobs_found = *requeued = 0;
     for (i = 0; i < njobs; i++) {
         if (jobs[i] == NULL)
