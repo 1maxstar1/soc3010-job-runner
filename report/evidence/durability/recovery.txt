@@ -1,0 +1,57 @@
+# kill -9 of the server in the middle of a job, then a restart. One worker, K=1.
+[13:56:57] $ client submit "echo a" 10  ->  T6-1
+[13:56:59] $ client submit "sleep 4" 20  ->  T6-2
+[13:56:59] $ client submit "echo c" 10  ->  T6-3
+[13:57:00] $ kill -9 <server>; kill -TERM <worker>
+
+# jobs.log as the dead server left it:
+SUBMIT T6-1 10 0 1797584217 echo a
+STATE T6-1 RUNNING
+STATE T6-1 DONE 0
+SUBMIT T6-2 20 0 1797584219 sleep 4
+STATE T6-2 RUNNING
+SUBMIT T6-3 10 0 1797584219 echo c
+
+[13:57:01] $ ./server 5072 &   ./worker 127.0.0.1 5072 1 &
+[13:57:02] $ client status T6-2  ->  T6-2 RUNNING
+[13:57:13] $ client status T6-1  ->  T6-1 DONE 0
+[13:57:13] $ client status T6-2  ->  T6-2 DONE 0
+[13:57:13] $ client status T6-3  ->  T6-3 DONE 0
+[13:57:13] $ client fetch T6-1  ->  a
+[13:57:13] $ client fetch T6-3  ->  c
+[13:57:13] $ client submit "echo d" 10  ->  T6-4
+
+# The new server's log:
+server: listening on port 5072
+server: recovered 3 jobs from jobs.log, 1 put back in the queue
+server: worker 1 connected, K=1
+server: sent T6-2 to worker 1 (priority 0, waited 2s, effective 0)
+server: client connected: STATUS T6-2
+server: T6-2 finished on worker 1: DONE 0
+server: sent T6-3 to worker 1 (priority 0, waited 6s, effective 1)
+server: T6-3 finished on worker 1: DONE 0
+server: client connected: STATUS T6-1
+server: client connected: STATUS T6-2
+server: client connected: STATUS T6-3
+server: client connected: FETCH T6-1
+server: client connected: FETCH T6-3
+server: client connected: SUBMIT 10 0 echo d
+server: accepted T6-4 (timeout 10, priority 0): echo d
+server: sent T6-4 to worker 1 (priority 0, waited 0s, effective 0)
+server: T6-4 finished on worker 1: DONE 0
+
+# jobs.log at the end (the first lines are unchanged: we only add):
+SUBMIT T6-1 10 0 1797584217 echo a
+STATE T6-1 RUNNING
+STATE T6-1 DONE 0
+SUBMIT T6-2 20 0 1797584219 sleep 4
+STATE T6-2 RUNNING
+SUBMIT T6-3 10 0 1797584219 echo c
+STATE T6-2 QUEUED
+STATE T6-2 RUNNING
+STATE T6-2 DONE 0
+STATE T6-3 RUNNING
+STATE T6-3 DONE 0
+SUBMIT T6-4 10 0 1797584233 echo d
+STATE T6-4 RUNNING
+STATE T6-4 DONE 0

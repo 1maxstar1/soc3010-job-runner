@@ -1,0 +1,50 @@
+# Policy trace: priority with aging, one worker with K=1.
+# What we typed:
+[13:56:23] $ client submit "sleep 4" 10 2  ->  T6-1
+[13:56:23] $ client submit "echo low" 10 0  ->  T6-2
+[13:56:25] $ client submit "sleep 4" 10 2  ->  T6-3
+[13:56:29] $ client submit "sleep 4" 10 2  ->  T6-4
+[13:56:33] $ client submit "sleep 4" 10 2  ->  T6-5
+[13:56:43] $ client status T6-1  ->  T6-1 DONE 0
+[13:56:43] $ client status T6-2  ->  T6-2 DONE 0
+[13:56:43] $ client status T6-3  ->  T6-3 DONE 0
+[13:56:43] $ client status T6-4  ->  T6-4 DONE 0
+[13:56:43] $ client status T6-5  ->  T6-5 DONE 0
+
+# What the server printed (dispatch lines):
+[13:56:23] server: sent T6-1 to worker 1 (priority 2, waited 0s, effective 2)
+[13:56:27] server: sent T6-3 to worker 1 (priority 2, waited 2s, effective 2)
+[13:56:31] server: sent T6-4 to worker 1 (priority 2, waited 2s, effective 2)
+[13:56:35] server: sent T6-2 to worker 1 (priority 0, waited 12s, effective 2)
+[13:56:35] server: sent T6-5 to worker 1 (priority 2, waited 2s, effective 2)
+
+# The whole server log:
+[13:56:22] server: listening on port 5071
+[13:56:22] server: worker 1 connected, K=1
+[13:56:23] server: client connected: SUBMIT 10 2 sleep 4
+[13:56:23] server: accepted T6-1 (timeout 10, priority 2): sleep 4
+[13:56:23] server: sent T6-1 to worker 1 (priority 2, waited 0s, effective 2)
+[13:56:23] server: client connected: SUBMIT 10 0 echo low
+[13:56:23] server: accepted T6-2 (timeout 10, priority 0): echo low
+[13:56:25] server: client connected: SUBMIT 10 2 sleep 4
+[13:56:25] server: accepted T6-3 (timeout 10, priority 2): sleep 4
+[13:56:27] server: T6-1 finished on worker 1: DONE 0
+[13:56:27] server: sent T6-3 to worker 1 (priority 2, waited 2s, effective 2)
+[13:56:29] server: client connected: SUBMIT 10 2 sleep 4
+[13:56:29] server: accepted T6-4 (timeout 10, priority 2): sleep 4
+[13:56:31] server: T6-3 finished on worker 1: DONE 0
+[13:56:31] server: sent T6-4 to worker 1 (priority 2, waited 2s, effective 2)
+[13:56:33] server: client connected: SUBMIT 10 2 sleep 4
+[13:56:33] server: accepted T6-5 (timeout 10, priority 2): sleep 4
+[13:56:35] server: T6-4 finished on worker 1: DONE 0
+[13:56:35] server: sent T6-2 to worker 1 (priority 0, waited 12s, effective 2)
+[13:56:35] server: T6-2 finished on worker 1: DONE 0
+[13:56:35] server: sent T6-5 to worker 1 (priority 2, waited 2s, effective 2)
+[13:56:39] server: T6-5 finished on worker 1: DONE 0
+[13:56:43] server: client connected: STATUS T6-1
+[13:56:43] server: client connected: STATUS T6-2
+[13:56:43] server: client connected: STATUS T6-3
+[13:56:43] server: client connected: STATUS T6-4
+[13:56:43] server: client connected: STATUS T6-5
+[13:56:43] server: worker 1 disconnected
+[13:56:44] server: SIGTERM, closing the listening socket and exiting

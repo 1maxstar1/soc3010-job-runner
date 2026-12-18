@@ -9,3 +9,6 @@ jobs.log
 out/
 
 .DS_Store
+
+# the ZIP we upload on eClass is made from a commit, it is not part of one
+/upload/
