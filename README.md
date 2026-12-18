@@ -71,6 +71,12 @@ the job is marked finished in the journal. On start the server replays `jobs.log
 puts every job that was RUNNING back in the queue, and numbers new jobs after the
 last id it found.
 
+## Example: an accounting day
+
+`examples/accounting/` runs the job runner on a small bookkeeping day: postings,
+a balance, a month-end report, and a `kill -9` that shows why a payment job must
+not run twice. Start it with `bash examples/accounting/demo.sh`.
+
 ## Tests
 
 ```bash
