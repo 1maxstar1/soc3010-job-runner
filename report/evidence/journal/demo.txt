@@ -1,0 +1,64 @@
+# Live demo: kill -9 of the server while 'sleep 20' runs. One worker, K=1. macOS.
+[22:18:34] $ client submit "echo a" 10  ->  T6-1
+[22:18:35] $ client submit "sleep 20" 30  ->  T6-2
+[22:18:35] $ client submit "echo c" 10  ->  T6-3
+[22:18:37] $ client status T6-2  ->  T6-2 RUNNING
+[22:18:37] $ kill -9 <server>
+[22:18:37] $ kill -TERM <worker>   (it had already left: it exits when the server closes the connection)
+
+# cat jobs.log, as the dead server left it:
+SUBMIT T6-1 10 0 1797614314 echo a
+STATE T6-1 RUNNING
+STATE T6-1 DONE 0
+SUBMIT T6-2 30 0 1797614315 sleep 20
+STATE T6-2 RUNNING
+SUBMIT T6-3 10 0 1797614315 echo c
+
+[22:18:37] $ ./server 5077 &   ./worker 127.0.0.1 5077 1 &
+[22:18:38] $ client status T6-1  ->  T6-1 DONE 0
+[22:18:38] $ client status T6-2  ->  T6-2 RUNNING
+[22:18:38] $ client status T6-3  ->  T6-3 QUEUED
+[22:18:38] (waiting: T6-2 runs again from the start)
+[22:19:00] $ client status T6-1  ->  T6-1 DONE 0
+[22:19:00] $ client status T6-2  ->  T6-2 DONE 0
+[22:19:00] $ client status T6-3  ->  T6-3 DONE 0
+[22:19:00] $ client fetch T6-1  ->  a
+[22:19:00] $ client fetch T6-3  ->  c
+[22:19:00] $ client submit "echo d" 10  ->  T6-4
+
+# The restarted server's output:
+server: listening on port 5077
+server: recovered 3 jobs from jobs.log, 1 put back in the queue
+server: worker 1 connected, K=1
+server: sent T6-2 to worker 1 (priority 0, waited 2s, effective 0)
+server: client connected: STATUS T6-1
+server: client connected: STATUS T6-2
+server: client connected: STATUS T6-3
+server: T6-2 finished on worker 1: DONE 0
+server: sent T6-3 to worker 1 (priority 0, waited 22s, effective 4)
+server: T6-3 finished on worker 1: DONE 0
+server: client connected: STATUS T6-1
+server: client connected: STATUS T6-2
+server: client connected: STATUS T6-3
+server: client connected: FETCH T6-1
+server: client connected: FETCH T6-3
+server: client connected: SUBMIT 10 0 echo d
+server: accepted T6-4 (timeout 10, priority 0): echo d
+server: sent T6-4 to worker 1 (priority 0, waited 0s, effective 0)
+server: T6-4 finished on worker 1: DONE 0
+
+# cat jobs.log at the end:
+SUBMIT T6-1 10 0 1797614314 echo a
+STATE T6-1 RUNNING
+STATE T6-1 DONE 0
+SUBMIT T6-2 30 0 1797614315 sleep 20
+STATE T6-2 RUNNING
+SUBMIT T6-3 10 0 1797614315 echo c
+STATE T6-2 QUEUED
+STATE T6-2 RUNNING
+STATE T6-2 DONE 0
+STATE T6-3 RUNNING
+STATE T6-3 DONE 0
+SUBMIT T6-4 10 0 1797614340 echo d
+STATE T6-4 RUNNING
+STATE T6-4 DONE 0
