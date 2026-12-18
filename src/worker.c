@@ -213,7 +213,7 @@ static void read_output(struct wjob *j)
     }
 }
 
-/* The honest exit status: the reason we recorded wins over what waitpid says. */
+/* The status we report: the reason we recorded comes before what waitpid says. */
 static void report(struct wjob *j)
 {
     char kind[16];
@@ -250,7 +250,7 @@ static void reap(void)
     pid_t pid;
     int status, i;
 
-    while ((pid = waitpid(-1, &status, WNOHANG)) > 0)   /* zero zombies */
+    while ((pid = waitpid(-1, &status, WNOHANG)) > 0)   /* reap every child: no zombies */
         for (i = 0; i < MAX_JOBS; i++)
             if (jobs[i].used && jobs[i].pid == pid) {
                 jobs[i].reaped = 1;
