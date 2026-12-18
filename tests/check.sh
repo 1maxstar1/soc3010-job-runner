@@ -113,7 +113,7 @@ if [ -n "$A" ] && expect 2 status "$A DONE 0" 0 $C status "$A" &&
 else
     fail 2 "echo hello"
 fi
-PREFIX=${A%-*}              # T12 for team 12
+PREFIX=${A%-*}              # T6 for team 6
 
 # ---- row 3 ------------------------------------------------------------------
 if [ "$(uname)" = Linux ]; then LS_CODE=2; else LS_CODE=1; fi   # ls exits 1 on macOS

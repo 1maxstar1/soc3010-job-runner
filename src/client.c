@@ -15,9 +15,9 @@
 
 #include "common.h"
 
-/* The longest the server rightly waits before it answers is a cancel of a
- * running job (CANCEL_WAIT, 3 s); a server that says nothing for 10 s is stuck,
- * or is not our server. */
+/* The longest the server waits on purpose before it answers is 3 s, when it
+ * cancels a running job (CANCEL_WAIT). A server that says nothing for 10 s is
+ * stuck, or is not our server. */
 #define ANSWER_TIMEOUT 10
 
 static void usage(void)
@@ -155,7 +155,7 @@ int main(int argc, char **argv)
         close(fd);
         return 0;
     }
-    if (strncmp(answer, "STATE ", 6) == 0) {          /* STATE T12-7 DONE 0 */
+    if (strncmp(answer, "STATE ", 6) == 0) {          /* STATE T6-7 DONE 0 */
         printf("%s\n", answer + 6);
         close(fd);
         return 0;
