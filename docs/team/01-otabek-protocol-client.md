@@ -101,7 +101,7 @@ program on that port), the client waits forever. Add a receive timeout.
   decide how; guide Otabek to a small, clear solution inside `client.c` (do not change the
   behaviour of `common.h` for the server and worker).
 - Test it by hand: `nc -l 5099 > /dev/null` (on macOS `nc -l 5099`) is a server that never
-  answers; `time ./client 127.0.0.1 5099 status T00-1` must print the new message after
+  answers; `time ./client 127.0.0.1 5099 status T6-1` must print the new message after
   about 10 seconds and exit 4.
 - Then `PORT=5050 bash tests/check.sh` must still print `ALL 13 ROWS PASS`.
 - Update `docs/protocol.md` with one sentence about the client's 10-second limit.

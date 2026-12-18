@@ -2,7 +2,7 @@
 
 SOC 3010 Operating Systems, Inha University in Tashkent: term project.
 
-**Team number:** TODO  
+**Team number:** 6  
 **Team leader:** Ayubkhon Anvarov (U2010034)
 
 A small distributed job runner in C for Ubuntu Linux. A user submits a shell
@@ -30,7 +30,7 @@ server is killed with `kill -9`.
 
 ```bash
 make                 # server, worker, client in the root
-make TEAM=12         # job ids T12-1, T12-2, ... (or set TEAM in src/common.h)
+make clean           # removes them
 ```
 
 On the server machine (find its address with `ip a`):
@@ -49,9 +49,9 @@ Anywhere:
 
 ```bash
 ./client 192.168.1.23 5000 submit "sort big.txt" 30 5
-./client 192.168.1.23 5000 status T12-1
-./client 192.168.1.23 5000 fetch T12-1
-./client 192.168.1.23 5000 cancel T12-1
+./client 192.168.1.23 5000 status T6-1
+./client 192.168.1.23 5000 fetch T6-1
+./client 192.168.1.23 5000 cancel T6-1
 ```
 
 ## Scheduling policy: priority with aging

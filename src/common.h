@@ -17,11 +17,8 @@
 
 #include "net.h"
 
-/* Our team number: every job id is T<TEAM>-<n>, e.g. T12-7.
- * Change it here, or build with: make TEAM=12 */
-#ifndef TEAM
-#define TEAM "00"
-#endif
+/* Our team number: every job id is T<TEAM>-<n>. We are team 6: T6-1, T6-2, ... */
+#define TEAM "6"
 
 #define MAX_LINE   4096          /* longest protocol line, '\n' included */
 #define MAX_CMD    3800          /* longest command: it must fit in a journal line */
