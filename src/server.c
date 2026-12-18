@@ -1,4 +1,4 @@
-/* server.c - keeps the jobs, picks the next one, remembers everything.
+/* server.c - holds the job table, picks the next job, journals every change.
  *
  *   ./server <port>
  *
@@ -42,7 +42,7 @@ struct worker {
 };
 
 struct job {
-    char id[32];        /* T12-7 */
+    char id[32];        /* T6-7 */
     int timeout;        /* seconds */
     int prio;           /* 0..9, 9 is the highest */
     long submitted;     /* time() of the submit, for aging */
@@ -84,7 +84,7 @@ static int finished(const struct job *j)
     return j->st != QUEUED && j->st != RUNNING;
 }
 
-/* "T12-7" -> 7, or 0 if it is not one of our ids. */
+/* "T6-7" -> 7, or 0 if it is not one of our ids. */
 static int id_number(const char *id)
 {
     const char *prefix = "T" TEAM "-";

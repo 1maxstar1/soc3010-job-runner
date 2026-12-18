@@ -1,20 +1,20 @@
 # Distributed Job Runner
 
-SOC 3010 Operating Systems, Inha University in Tashkent: term project.
+SOC 3010 Operating Systems, Inha University in Tashkent, term project.
 
-**Team number:** 6  
-**Team leader:** Ayubkhon Anvarov (U2010034)
+Team number: 6  
+Team leader: Ayubkhon Anvarov (U2010034)
 
-A small distributed job runner in C for Ubuntu Linux. A user submits a shell
-command from one machine and it runs on another. The system tracks every job,
-enforces its time limit, returns its output, and loses no accepted job even if the
-server is killed with `kill -9`.
+A small job runner in C for Ubuntu Linux. You submit a shell command from one
+machine and it runs on another. The server keeps track of every job, kills a job
+that runs past its time limit, keeps its output, and does not lose an accepted job
+even if it is killed with `kill -9`.
 
 | Program | What it does |
 |---|---|
-| `client` | One request, one answer, exit: `submit`, `status`, `cancel`, `fetch`. |
-| `server` | Accepts many clients at once (one thread per connection), keeps the job table and the journal `jobs.log`, and decides which job runs next on which worker. |
-| `worker` | Runs on a second machine, connects to the server, runs each job as `/bin/sh -c "<command>"` in its own process group, captures stdout and stderr through a pipe, kills it on timeout, and reports the real exit status. |
+| `client` | Sends one request (`submit`, `status`, `cancel` or `fetch`), prints the answer and exits. |
+| `server` | Serves many clients at once, one thread per connection. It holds the job table, writes the journal `jobs.log`, and picks which job runs next and on which worker. |
+| `worker` | Runs on a second machine and connects to the server. It runs each job as `/bin/sh -c "<command>"` in its own process group, reads stdout and stderr through a pipe, kills the job on timeout, and reports the real exit status. |
 
 ## Components and owners
 
@@ -24,16 +24,16 @@ server is killed with `kill -9`.
 | Scheduler and policy | Ruslanbek Bozorov (U2310063) | `src/server.c`: `pick_next`, `effective_prio`, `dispatch` |
 | Worker and limits | Denis Tagayev (U2310263) | `src/worker.c` |
 | Durability and recovery | Abdulbosit Yo'ldoshev (U2310293) | `src/server.c`: `apply`, `journal_line`, `set_state`, `recover`, `serve_worker` (disconnect), `do_cancel` |
-| Operations and report (and testing and load) | Ayubkhon Anvarov (U2010034) | `Makefile`, `tests/check.sh`, `.github/workflows/check.yml`, `report.pdf` |
+| Operations, report, testing and load | Ayubkhon Anvarov (U2010034) | `Makefile`, `tests/check.sh`, `.github/workflows/check.yml`, `report.pdf` |
 
 ## Build and run
 
 ```bash
-make                 # server, worker, client in the root
-make clean           # removes them
+make                 # builds server, worker and client in the root
+make clean           # deletes them
 ```
 
-On the server machine (find its address with `ip a`):
+On the server machine (`ip a` shows its address):
 
 ```bash
 ./server 5000
@@ -45,7 +45,7 @@ On the worker machine:
 ./worker 192.168.1.23 5000 2
 ```
 
-Anywhere:
+From any machine:
 
 ```bash
 ./client 192.168.1.23 5000 submit "sort big.txt" 30 5
@@ -57,18 +57,19 @@ Anywhere:
 ## Scheduling policy: priority with aging
 
 The QUEUED job with the highest effective priority runs first. Effective priority is
-the job's own priority (0–9, 9 highest, default 0) plus 1 for every 5 seconds it has
-waited, at most 9. Ties go to the oldest job, so with no priorities the policy is
-FIFO. The server prints every dispatch with the priority, the wait and the effective
-priority, which is the trace for the report.
+the job's own priority (0 to 9, 9 highest, default 0) plus 1 for every 5 seconds it
+has waited, up to 9. On a tie the older job runs first, so if nobody sets a priority
+the policy is plain FIFO. Each time the server sends a job to a worker it prints the
+priority, the wait and the effective priority; the report's trace comes from those lines.
 
 ## Durability
 
-Every change goes through one function that appends a line to `jobs.log` with
-`journal_append` (which calls `fsync`) **before** the table changes and before the
-client gets an answer. Output is written to `out/<id>` and synced before the job is
-journalled as finished. At start the server replays `jobs.log`, puts every job that
-was RUNNING back in the queue, and continues the ids after the last one.
+Every change to a job goes through one function. It appends a line to `jobs.log`
+with `journal_append`, which calls `fsync`, and only then changes the table and
+answers the client. A job's output goes to `out/<id>` and is synced to disk before
+the job is marked finished in the journal. On start the server replays `jobs.log`,
+puts every job that was RUNNING back in the queue, and numbers new jobs after the
+last id it found.
 
 ## Tests
 
@@ -77,7 +78,8 @@ bash tests/check.sh          # rows 1 to 13 of the specification, on 127.0.0.1:5
 PORT=5050 bash tests/check.sh
 ```
 
-GitHub Actions runs the same script on fresh Ubuntu 22.04 and 24.04 on every push.
+GitHub Actions runs the same script on clean Ubuntu 22.04 and 24.04 machines after
+every push.
 
-`src/journal.h` is the course's file, unchanged. `src/net.h` is the course's file
-from Homework 2, unchanged.
+`src/journal.h` is the course's file and `src/net.h` is the course's file from
+Homework 2. Neither has been changed.

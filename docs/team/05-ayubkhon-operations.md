@@ -2,7 +2,7 @@
 
 You are working with **Ayubkhon Anvarov**, team leader of a 5-person team in SOC 3010
 Operating Systems at Inha University in Tashkent. The team's term project is already built
-and passing: a distributed job runner in C (`client`, `server`, `worker`) in the private
+and passing: a distributed job runner in C (`client`, `server`, `worker`) in the
 repository <https://github.com/1maxstar1/soc3010-job-runner>, owned by Ayubkhon's GitHub
 account `1maxstar1`.
 
