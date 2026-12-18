@@ -1,0 +1,27 @@
+$ PORT=5050 bash tests/policy_trace.sh
+submitted T6-1: sleep 4, priority 0 (the blocker)
+submitted T6-2: echo low, priority 0 (LOW)
+submitted T6-3: sleep 3, priority 5
+submitted T6-4: sleep 3, priority 5
+submitted T6-5: sleep 3, priority 5
+submitted T6-6: sleep 3, priority 5
+submitted T6-7: sleep 3, priority 5
+submitted T6-8: sleep 3, priority 5
+submitted T6-9: sleep 3, priority 5
+submitted T6-10: sleep 3, priority 5
+submitted T6-11: sleep 3, priority 5
+submitted T6-12: sleep 3, priority 5
+submitted T6-13: sleep 3, priority 5
+submitted T6-14: sleep 3, priority 5
+submitted T6-15: sleep 3, priority 5
+submitted T6-16: sleep 3, priority 5
+submitted T6-17: sleep 3, priority 5
+submitted T6-18: sleep 3, priority 5
+waiting for all jobs to finish...
+trace written to report/evidence/policy/trace.txt
+
+[16:59:39] server: sent T6-2 to worker 1 (priority 0, waited 40s, effective 8, 4 still queued)
+LOW (T6-2) ran after 12 priority-5 jobs and before the other 4.
+POLICY TRACE OK
+$ echo $?
+0
