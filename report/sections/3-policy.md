@@ -1,25 +1,27 @@
 ## 3. The policy and a trace that proves it
 
-Our policy is priority with aging. The QUEUED job with the highest effective priority
-runs first. Effective priority is the job's own priority (0–9, default 0) plus 1 for
-every 5 seconds it has waited, up to 9 (`effective_prio` and `pick_next` in
-`src/server.c`). On a tie the older job wins, so without priorities the policy is FIFO,
-and every job's priority keeps rising until it runs.
+Our policy is priority with aging: the QUEUED job with the highest effective priority runs
+first, and effective priority is its own priority (0–9, default 0) plus 1 for every 5 s it
+has waited, at most 9 (`effective_prio`, `pick_next` in `src/server.c`). Ties go to the
+older job, so without priorities the policy is FIFO.
 
-This is a real run with one worker, K=1 (`report/evidence/policy/trace.txt`). We
-submitted T6-1 (`sleep 4`, priority 2), then T6-2 (`echo low`, priority 0), then a
-priority-2 `sleep 4` every four seconds (T6-3, T6-4, T6-5). The server printed:
+A real run of `tests/policy_trace.sh`, one worker with K=1
+(`report/evidence/policy/trace.txt`): T6-1 `sleep 4`, then LOW = T6-2 `echo low`
+(priority 0), then a priority-5 `sleep 3` every 2 s for 32 s, faster than the worker runs
+them:
 
 ```
-[13:56:23] server: sent T6-1 to worker 1 (priority 2, waited 0s, effective 2)
-[13:56:27] server: sent T6-3 to worker 1 (priority 2, waited 2s, effective 2)
-[13:56:31] server: sent T6-4 to worker 1 (priority 2, waited 2s, effective 2)
-[13:56:35] server: sent T6-2 to worker 1 (priority 0, waited 12s, effective 2)
-[13:56:35] server: sent T6-5 to worker 1 (priority 2, waited 2s, effective 2)
+[16:58:59] server: accepted T6-2 (timeout 30, priority 0): echo low
+[16:58:59] server: accepted T6-3 (timeout 30, priority 5): sleep 3
+[16:59:03] server: sent T6-3 to worker 1 (priority 5, waited 4s, effective 5, 2 still queued)
+[16:59:33] server: sent T6-13 to worker 1 (priority 5, waited 14s, effective 7, 6 still queued)
+[16:59:36] server: sent T6-14 to worker 1 (priority 5, waited 15s, effective 8, 5 still queued)
+[16:59:39] server: sent T6-2 to worker 1 (priority 0, waited 40s, effective 8, 4 still queued)
+[16:59:39] server: sent T6-15 to worker 1 (priority 5, waited 16s, effective 8, 3 still queued)
+[16:59:48] server: sent T6-18 to worker 1 (priority 5, waited 19s, effective 8, 0 still queued)
 ```
 
-T6-3 and T6-4 were submitted after T6-2 and still ran before it: that is the priority.
-After 12 s of waiting, T6-2's effective priority was 0 + 12/5 = 2, equal to the newer
-T6-5. The tie went to the older job, so T6-2 ran first: that is the aging. Without aging,
-a steady stream of priority-2 jobs would have kept T6-2 waiting for as long as the
-stream lasted.
+T6-3 came after T6-2 but ran first: a higher priority overtakes. The priority-5 jobs age
+too, so at 16:59:36 T6-2 (0 + 37/5 = 7) still lost to T6-14; at 16:59:39 it reached
+0 + 40/5 = 8, tied the newer T6-15, won as the older job, and ran with 4 jobs still queued
+instead of starving.

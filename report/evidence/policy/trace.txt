@@ -1,50 +1,41 @@
 # Policy trace: priority with aging, one worker with K=1.
-# What we typed:
-[13:56:23] $ client submit "sleep 4" 10 2  ->  T6-1
-[13:56:23] $ client submit "echo low" 10 0  ->  T6-2
-[13:56:25] $ client submit "sleep 4" 10 2  ->  T6-3
-[13:56:29] $ client submit "sleep 4" 10 2  ->  T6-4
-[13:56:33] $ client submit "sleep 4" 10 2  ->  T6-5
-[13:56:43] $ client status T6-1  ->  T6-1 DONE 0
-[13:56:43] $ client status T6-2  ->  T6-2 DONE 0
-[13:56:43] $ client status T6-3  ->  T6-3 DONE 0
-[13:56:43] $ client status T6-4  ->  T6-4 DONE 0
-[13:56:43] $ client status T6-5  ->  T6-5 DONE 0
-
-# What the server printed (dispatch lines):
-[13:56:23] server: sent T6-1 to worker 1 (priority 2, waited 0s, effective 2)
-[13:56:27] server: sent T6-3 to worker 1 (priority 2, waited 2s, effective 2)
-[13:56:31] server: sent T6-4 to worker 1 (priority 2, waited 2s, effective 2)
-[13:56:35] server: sent T6-2 to worker 1 (priority 0, waited 12s, effective 2)
-[13:56:35] server: sent T6-5 to worker 1 (priority 2, waited 2s, effective 2)
-
-# The whole server log:
-[13:56:22] server: listening on port 5071
-[13:56:22] server: worker 1 connected, K=1
-[13:56:23] server: client connected: SUBMIT 10 2 sleep 4
-[13:56:23] server: accepted T6-1 (timeout 10, priority 2): sleep 4
-[13:56:23] server: sent T6-1 to worker 1 (priority 2, waited 0s, effective 2)
-[13:56:23] server: client connected: SUBMIT 10 0 echo low
-[13:56:23] server: accepted T6-2 (timeout 10, priority 0): echo low
-[13:56:25] server: client connected: SUBMIT 10 2 sleep 4
-[13:56:25] server: accepted T6-3 (timeout 10, priority 2): sleep 4
-[13:56:27] server: T6-1 finished on worker 1: DONE 0
-[13:56:27] server: sent T6-3 to worker 1 (priority 2, waited 2s, effective 2)
-[13:56:29] server: client connected: SUBMIT 10 2 sleep 4
-[13:56:29] server: accepted T6-4 (timeout 10, priority 2): sleep 4
-[13:56:31] server: T6-3 finished on worker 1: DONE 0
-[13:56:31] server: sent T6-4 to worker 1 (priority 2, waited 2s, effective 2)
-[13:56:33] server: client connected: SUBMIT 10 2 sleep 4
-[13:56:33] server: accepted T6-5 (timeout 10, priority 2): sleep 4
-[13:56:35] server: T6-4 finished on worker 1: DONE 0
-[13:56:35] server: sent T6-2 to worker 1 (priority 0, waited 12s, effective 2)
-[13:56:35] server: T6-2 finished on worker 1: DONE 0
-[13:56:35] server: sent T6-5 to worker 1 (priority 2, waited 2s, effective 2)
-[13:56:39] server: T6-5 finished on worker 1: DONE 0
-[13:56:43] server: client connected: STATUS T6-1
-[13:56:43] server: client connected: STATUS T6-2
-[13:56:43] server: client connected: STATUS T6-3
-[13:56:43] server: client connected: STATUS T6-4
-[13:56:43] server: client connected: STATUS T6-5
-[13:56:43] server: worker 1 disconnected
-[13:56:44] server: SIGTERM, closing the listening socket and exiting
+# Made by: PORT=5050 bash tests/policy_trace.sh
+# T6-1: sleep 4, priority 0 (blocker).  T6-2: echo low, priority 0 (LOW).
+# T6-3 to T6-18: sleep 3, priority 5, one every 2 s.
+# The server's accepted and sent lines:
+[16:58:59] server: accepted T6-1 (timeout 30, priority 0): sleep 4
+[16:58:59] server: sent T6-1 to worker 1 (priority 0, waited 0s, effective 0, 0 still queued)
+[16:58:59] server: accepted T6-2 (timeout 30, priority 0): echo low
+[16:58:59] server: accepted T6-3 (timeout 30, priority 5): sleep 3
+[16:59:01] server: accepted T6-4 (timeout 30, priority 5): sleep 3
+[16:59:03] server: sent T6-3 to worker 1 (priority 5, waited 4s, effective 5, 2 still queued)
+[16:59:03] server: accepted T6-5 (timeout 30, priority 5): sleep 3
+[16:59:05] server: accepted T6-6 (timeout 30, priority 5): sleep 3
+[16:59:06] server: sent T6-4 to worker 1 (priority 5, waited 5s, effective 6, 3 still queued)
+[16:59:07] server: accepted T6-7 (timeout 30, priority 5): sleep 3
+[16:59:09] server: sent T6-5 to worker 1 (priority 5, waited 6s, effective 6, 3 still queued)
+[16:59:09] server: accepted T6-8 (timeout 30, priority 5): sleep 3
+[16:59:11] server: accepted T6-9 (timeout 30, priority 5): sleep 3
+[16:59:12] server: sent T6-6 to worker 1 (priority 5, waited 7s, effective 6, 4 still queued)
+[16:59:13] server: accepted T6-10 (timeout 30, priority 5): sleep 3
+[16:59:15] server: sent T6-7 to worker 1 (priority 5, waited 8s, effective 6, 4 still queued)
+[16:59:15] server: accepted T6-11 (timeout 30, priority 5): sleep 3
+[16:59:17] server: accepted T6-12 (timeout 30, priority 5): sleep 3
+[16:59:18] server: sent T6-8 to worker 1 (priority 5, waited 9s, effective 6, 5 still queued)
+[16:59:19] server: accepted T6-13 (timeout 30, priority 5): sleep 3
+[16:59:21] server: sent T6-9 to worker 1 (priority 5, waited 10s, effective 7, 5 still queued)
+[16:59:21] server: accepted T6-14 (timeout 30, priority 5): sleep 3
+[16:59:23] server: accepted T6-15 (timeout 30, priority 5): sleep 3
+[16:59:24] server: sent T6-10 to worker 1 (priority 5, waited 11s, effective 7, 6 still queued)
+[16:59:25] server: accepted T6-16 (timeout 30, priority 5): sleep 3
+[16:59:27] server: sent T6-11 to worker 1 (priority 5, waited 12s, effective 7, 6 still queued)
+[16:59:27] server: accepted T6-17 (timeout 30, priority 5): sleep 3
+[16:59:29] server: accepted T6-18 (timeout 30, priority 5): sleep 3
+[16:59:30] server: sent T6-12 to worker 1 (priority 5, waited 13s, effective 7, 7 still queued)
+[16:59:33] server: sent T6-13 to worker 1 (priority 5, waited 14s, effective 7, 6 still queued)
+[16:59:36] server: sent T6-14 to worker 1 (priority 5, waited 15s, effective 8, 5 still queued)
+[16:59:39] server: sent T6-2 to worker 1 (priority 0, waited 40s, effective 8, 4 still queued)
+[16:59:39] server: sent T6-15 to worker 1 (priority 5, waited 16s, effective 8, 3 still queued)
+[16:59:42] server: sent T6-16 to worker 1 (priority 5, waited 17s, effective 8, 2 still queued)
+[16:59:45] server: sent T6-17 to worker 1 (priority 5, waited 18s, effective 8, 1 still queued)
+[16:59:48] server: sent T6-18 to worker 1 (priority 5, waited 19s, effective 8, 0 still queued)

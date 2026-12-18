@@ -242,14 +242,21 @@ static void dispatch(void)
     struct worker *w;
     struct job *j;
     long now = (long)time(NULL);
+    int i, queued;
 
     while ((w = free_worker()) != NULL && (j = pick_next(now)) != NULL) {
         if (set_state(j, "RUNNING") != 0)
             return;
         j->w = w;
         w->free--;
-        printf("server: sent %s to worker %d (priority %d, waited %lds, effective %d)\n",
-               j->id, w->num, j->prio, now - j->submitted, effective_prio(j, now));
+        /* after the pick: j is RUNNING now, so it is not counted */
+        queued = 0;
+        for (i = 0; i < njobs; i++)
+            if (jobs[i] != NULL && jobs[i]->st == QUEUED)
+                queued++;
+        printf("server: sent %s to worker %d (priority %d, waited %lds, effective %d, "
+               "%d still queued)\n",
+               j->id, w->num, j->prio, now - j->submitted, effective_prio(j, now), queued);
         /* If this fails the worker is gone; its thread sees the end of the
          * connection and puts the job back in the queue. */
         send_line(w->fd, "RUN %s %d %s", j->id, j->timeout, j->cmd);
