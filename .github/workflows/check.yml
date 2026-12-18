@@ -21,3 +21,5 @@ jobs:
         run: make clean && make
       - name: Rows 1 to 13
         run: bash tests/check.sh
+      - name: Accounting example
+        run: bash examples/accounting/demo.sh

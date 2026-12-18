@@ -12,3 +12,6 @@ out/
 
 # the ZIP we upload on eClass is made from a commit, it is not part of one
 /upload/
+
+# written by examples/accounting
+examples/accounting/ledger.csv
