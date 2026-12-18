@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Team 6: Distributed Job Runner</title><style>
+@page { size: A4; margin: 12mm 14mm; }
+body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3; color: #111; margin: 0; }
+h1 { font-size: 15pt; margin: 0 0 1mm 0; }
+h2 { font-size: 11.5pt; margin: 3.2mm 0 1.2mm 0; border-bottom: 0.6pt solid #888; padding-bottom: 0.5mm; break-after: avoid; }
+p { margin: 0 0 1.6mm 0; text-align: justify; }
+.meta { font-size: 8.8pt; color: #333; margin-bottom: 1mm; }
+code, pre { font-family: Menlo, "DejaVu Sans Mono", monospace; font-size: 8.4pt; }
+pre { background: #f3f3f3; border: 0.5pt solid #ccc; padding: 1.2mm 2mm; margin: 0 0 1.8mm 0; line-height: 1.22; white-space: pre-wrap; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 0 0 1.8mm 0; font-size: 9.2pt; break-inside: avoid; }
+th, td { border: 0.5pt solid #999; padding: 0.7mm 1.5mm; text-align: left; vertical-align: top; }
+th { background: #e8ebf2; }
+.fig { margin: 0 0 1.5mm 0; } .fig svg { width: 100%; height: auto; }
+</style></head><body>
+<h1>Distributed Job Runner: Team 6</h1>
+<div class="meta">SOC 3010 Operating Systems, Inha University in Tashkent, Fall 2026. Repository:
+<code>github.com/1maxstar1/soc3010-job-runner</code>. Written from the code at commit <code>0dd1aec</code>.
+The logs in sections 2 and 5 were recorded before the team number was set in the code, so their ids read
+<code>T00-n</code>; since then every id is <code>T6-n</code>.</div>
+<h2>1. Design in one diagram</h2>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 250" font-family="Helvetica, Arial, sans-serif" font-size="11.5">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+    </marker>
+  </defs>
+  <g fill="none" stroke="#222" stroke-width="1.2">
+    <rect x="8" y="62" width="150" height="86" rx="4" fill="#f4f6fb"/>
+    <rect x="282" y="8" width="256" height="234" rx="6" stroke-dasharray="5 4"/>
+    <rect x="296" y="34" width="228" height="100" rx="4" fill="#f4f6fb"/>
+    <rect x="296" y="158" width="108" height="72" rx="4" fill="#fdf6e3"/>
+    <rect x="416" y="158" width="108" height="72" rx="4" fill="#fdf6e3"/>
+    <rect x="682" y="8" width="250" height="234" rx="6" stroke-dasharray="5 4"/>
+    <rect x="696" y="34" width="222" height="84" rx="4" fill="#f4f6fb"/>
+    <rect x="696" y="158" width="222" height="72" rx="4" fill="#eef7ee"/>
+    <line x1="158" y1="105" x2="296" y2="105" marker-start="url(#a)" marker-end="url(#a)"/>
+    <line x1="696" y1="76" x2="524" y2="76" marker-start="url(#a)" marker-end="url(#a)"/>
+    <line x1="350" y1="134" x2="350" y2="158" marker-end="url(#a)"/>
+    <line x1="470" y1="134" x2="470" y2="158" marker-start="url(#a)" marker-end="url(#a)"/>
+    <line x1="807" y1="158" x2="807" y2="118" marker-end="url(#a)"/>
+  </g>
+  <g fill="#111">
+    <text x="83" y="82" text-anchor="middle" font-weight="bold">client</text>
+    <text x="83" y="99" text-anchor="middle">any machine</text>
+    <text x="83" y="115" text-anchor="middle">one request,</text>
+    <text x="83" y="131" text-anchor="middle">one answer, exit</text>
+    <text x="410" y="25" text-anchor="middle" font-weight="bold">Machine A (laptop or VM 1)</text>
+    <text x="410" y="53" text-anchor="middle" font-weight="bold">server: one process</text>
+    <text x="410" y="71" text-anchor="middle">one thread per connection</text>
+    <text x="410" y="88" text-anchor="middle">job table in memory, one mutex</text>
+    <text x="410" y="105" text-anchor="middle">policy: priority with aging</text>
+    <text x="410" y="122" text-anchor="middle">free slots per worker</text>
+    <text x="350" y="177" text-anchor="middle" font-weight="bold">jobs.log</text>
+    <text x="350" y="194" text-anchor="middle">the journal: one</text>
+    <text x="350" y="209" text-anchor="middle">line + fsync before</text>
+    <text x="350" y="224" text-anchor="middle">every change</text>
+    <text x="470" y="177" text-anchor="middle" font-weight="bold">out/&lt;id&gt;</text>
+    <text x="470" y="194" text-anchor="middle">the output of</text>
+    <text x="470" y="209" text-anchor="middle">every finished job,</text>
+    <text x="470" y="224" text-anchor="middle">read by fetch</text>
+    <text x="807" y="25" text-anchor="middle" font-weight="bold">Machine B (laptop or VM 2)</text>
+    <text x="807" y="53" text-anchor="middle" font-weight="bold">worker: one process</text>
+    <text x="807" y="71" text-anchor="middle">poll loop, at most K jobs at once</text>
+    <text x="807" y="88" text-anchor="middle">timer per job, kill(-pgid), waitpid</text>
+    <text x="807" y="105" text-anchor="middle">remembers why it killed a job</text>
+    <text x="807" y="177" text-anchor="middle" font-weight="bold">job: /bin/sh -c "&lt;command&gt;"</text>
+    <text x="807" y="194" text-anchor="middle">fork + exec, its own process group</text>
+    <text x="807" y="211" text-anchor="middle">stdout and stderr into a pipe</text>
+    <text x="813" y="142" text-anchor="start" font-size="10.5">pipe (output)</text>
+    <text x="220" y="64" text-anchor="middle" font-weight="bold">TCP, port 5000</text>
+    <text x="220" y="80" text-anchor="middle" font-size="10.5">SUBMIT, STATUS,</text>
+    <text x="220" y="94" text-anchor="middle" font-size="10.5">CANCEL, FETCH</text>
+    <text x="220" y="124" text-anchor="middle" font-size="10.5">one answer line</text>
+    <text x="220" y="138" text-anchor="middle" font-size="10.5">(+ output bytes)</text>
+    <text x="610" y="34" text-anchor="middle" font-weight="bold">TCP, port 5000</text>
+    <text x="610" y="49" text-anchor="middle" font-size="10.5">the worker connects</text>
+    <text x="610" y="66" text-anchor="middle" font-size="10.5">HELLO, RESULT →</text>
+    <text x="610" y="94" text-anchor="middle" font-size="10.5">← RUN, KILL</text>
+  </g>
+</svg>
+</div>
+<p>The <b>client</b> runs anywhere, sends one request and exits. The <b>server</b> is one process on machine A with one thread per connection; all jobs live in one table in its memory, guarded by one mutex. Every change of that table is first appended to <code>jobs.log</code> on machine A's disk, and each finished job's output is kept in <code>out/&lt;id&gt;</code> next to it. The <b>worker</b> is one process on machine B; it connects to the server (so the server needs no list of workers), runs each job as <code>/bin/sh -c "&lt;command&gt;"</code> in its own process group, and reads the job's stdout and stderr through a pipe.</p>
+<h2>2. The protocol</h2>
+<p>Everything runs over TCP, and every message is one line ending in <code>\n</code>. TCP is a stream, so one <code>write</code> can arrive in several <code>read</code>s and two <code>write</code>s can arrive in one. <code>recv_line</code> therefore reads until <code>\n</code>, and <code>write_all</code> and <code>read_exact</code> loop until every byte is through. The first line of a connection says who is talking: <code>HELLO</code> is a worker, which stays connected; anything else is a client, which sends one request, reads one answer, and is disconnected.</p>
+<table><tr><th>Message</th><th>Fields</th><th>Sent by</th><th>Answer</th></tr>
+<tr><td><code>SUBMIT &lt;timeout&gt; &lt;prio&gt; &lt;cmd&gt;</code></td><td>seconds ≥ 1, priority 0–9, rest of line</td><td>client</td><td><code>ID &lt;id&gt;</code> once the job is journalled, or <code>ERR &lt;reason&gt;</code></td></tr>
+<tr><td><code>STATUS &lt;id&gt;</code></td><td>job id</td><td>client</td><td><code>STATE &lt;id&gt; &lt;state&gt;</code> or <code>UNKNOWN &lt;id&gt;</code></td></tr>
+<tr><td><code>CANCEL &lt;id&gt;</code></td><td>job id</td><td>client</td><td><code>CANCELLED &lt;id&gt;</code>, <code>FINISHED &lt;id&gt;</code> or <code>UNKNOWN &lt;id&gt;</code></td></tr>
+<tr><td><code>FETCH &lt;id&gt;</code></td><td>job id</td><td>client</td><td><code>OUTPUT &lt;id&gt; &lt;n&gt;</code> + n bytes, <code>NOTDONE &lt;id&gt;</code> or <code>UNKNOWN &lt;id&gt;</code></td></tr>
+<tr><td><code>HELLO &lt;K&gt;</code></td><td>slots</td><td>worker, first line</td><td>none; the worker now gets <code>RUN</code>/<code>KILL</code>, or <code>ERR</code></td></tr>
+<tr><td><code>RUN &lt;id&gt; &lt;timeout&gt; &lt;cmd&gt;</code></td><td></td><td>server</td><td>the worker starts the job, later one <code>RESULT</code></td></tr>
+<tr><td><code>KILL &lt;id&gt;</code></td><td></td><td>server</td><td>the worker kills the job and sends <code>RESULT … CANCELLED</code></td></tr>
+<tr><td><code>RESULT &lt;id&gt; &lt;kind&gt; &lt;num&gt; &lt;n&gt;</code> + n bytes</td><td>kind <code>DONE</code>/<code>TIMEOUT</code>/<code>CANCELLED</code>/<code>SIGNAL</code></td><td>worker</td><td>none; the server journals the final state</td></tr></table>
+<p><b>How the answer to fetch ends.</b> With a length prefix: <code>OUTPUT &lt;id&gt; &lt;n&gt;</code>, then exactly <code>n</code> raw bytes, read with <code>read_exact</code>. A job's output may contain any bytes, newlines included, and need not end in one, so it cannot be read as lines; and "read until the server closes" could not tell a complete answer from a connection that broke half way.</p>
+<p>From a session with our server over <code>nc</code> (<code>report/evidence/protocol/session.txt</code>):</p>
+<pre>$ printf 'FETCH T00-1\n' | nc 127.0.0.1 5050 | od -c
+0000000    O   U   T   P   U   T       T   0   0   -   1       3  \n   h
+0000020    i  \n
+$ printf 'CANCEL T00-1\n' | nc 127.0.0.1 5050
+FINISHED T00-1</pre>
+<p>The client turns these answers into the contract's lines and exit codes, and since this term it gives up after 10 seconds without an answer (<code>client: no answer from host:port</code>, exit 4) instead of waiting forever on a stuck server (<code>report/evidence/protocol/client-timeout.txt</code>).</p>
+<h2>3. The policy and a trace that proves it</h2>
+<p><b>Priority with aging.</b> The QUEUED job with the highest <i>effective</i> priority runs first: its own priority (0–9, default 0) plus 1 for every 5 seconds it has waited, at most 9 (<code>effective_prio</code> and <code>pick_next</code> in <code>src/server.c</code>). Equal effective priority goes to the oldest job, so without priorities the policy is FIFO, and no job can wait forever.</p>
+<p>A real run with one worker, K=1 (<code>report/evidence/policy/trace.txt</code>). We submitted T6-1 (<code>sleep 4</code>, priority 2), then T6-2 (<code>echo low</code>, priority 0), then a priority-2 <code>sleep 4</code> every four seconds (T6-3, T6-4, T6-5). The server printed:</p>
+<pre>[13:56:23] server: sent T6-1 to worker 1 (priority 2, waited 0s, effective 2)
+[13:56:27] server: sent T6-3 to worker 1 (priority 2, waited 2s, effective 2)
+[13:56:31] server: sent T6-4 to worker 1 (priority 2, waited 2s, effective 2)
+[13:56:35] server: sent T6-2 to worker 1 (priority 0, waited 12s, effective 2)
+[13:56:35] server: sent T6-5 to worker 1 (priority 2, waited 2s, effective 2)</pre>
+<p><b>Priority:</b> T6-3 and T6-4 arrived after T6-2 and still ran before it. <b>Aging:</b> after 12 s, T6-2 had effective priority 0 + 12/5 = 2, the same as the newcomer T6-5; the tie went to the older job, so T6-2 ran first. Without aging, a steady stream of priority-2 jobs would have starved T6-2 for as long as the stream lasted.</p>
+<h2>4. Part 2: the journal</h2>
+<p><b>Line format.</b> <code>jobs.log</code> holds two kinds of line, and we only ever add lines: <code>SUBMIT &lt;id&gt; &lt;timeout&gt; &lt;priority&gt; &lt;submit time&gt; &lt;command&gt;</code> and <code>STATE &lt;id&gt; &lt;state&gt;</code>, for example <code>SUBMIT T6-2 20 0 1797584219 sleep 4</code> and <code>STATE T6-2 DONE 0</code>. Every change goes through <code>journal_line</code> in <code>src/server.c</code>: it calls <code>journal_append</code> (which waits for <code>fsync</code>) and only then <code>apply</code>, which changes the table; the id is sent to the client after that. All of it happens under the table's mutex, so the lines are in the order of the changes.</p>
+<p><b>At restart, in order.</b> (1) Read <code>jobs.log</code> from the top and give every line to <code>apply</code> alone, which never writes, so nothing is journalled twice; a line it does not understand is skipped. (2) Open the journal for adding lines; <code>journal_open</code> cuts off a half-written last line. (3) Every job that is still RUNNING gets a new line <code>STATE &lt;id&gt; QUEUED</code>: its worker's result is lost, so it runs again from the start. (4) New ids continue after the highest id in the journal. (5) Only now listen on the port. Output is written to <code>out/&lt;id&gt;</code> and synced before the job's final line, so a job that reads DONE can always be fetched.</p>
+<p>From a real <code>kill -9</code> in the middle of T6-2 (<code>report/evidence/durability/recovery.txt</code>), <code>jobs.log</code> after the restart; the arrows are our notes:</p>
+<pre>SUBMIT T6-1 10 0 1797584217 echo a
+STATE T6-1 RUNNING
+STATE T6-1 DONE 0
+SUBMIT T6-2 20 0 1797584219 sleep 4
+STATE T6-2 RUNNING
+SUBMIT T6-3 10 0 1797584219 echo c       &lt;- the last line before kill -9
+STATE T6-2 QUEUED                        &lt;- added by the new server at start
+STATE T6-2 RUNNING
+STATE T6-2 DONE 0
+STATE T6-3 RUNNING
+STATE T6-3 DONE 0</pre>
+<p>The new server printed <code>server: recovered 3 jobs from jobs.log, 1 put back in the queue</code>. Afterwards T6-1, T6-2 and T6-3 all answered <code>DONE 0</code>, <code>fetch</code> returned <code>a</code> and <code>c</code>, and the next submit got T6-4.</p>
+<p><b>A command that must not run twice:</b> <code>echo "salary paid to Ali" &gt;&gt; payments.txt</code>. If the server dies after the worker ran it but before <code>STATE … DONE</code> reached the journal, the job is RUNNING at restart, runs again, and the file says Ali was paid twice. <code>echo hello</code> can be repeated; a command that adds, sends or pays cannot.</p>
+<h2>5. One real failure</h2>
+<p><b>What went wrong.</b> Row 12 of <code>tests/check.sh</code> failed: a worker that got SIGTERM while a job was running did not exit. We reproduced it on macOS by putting the old loop back (<code>report/evidence/sigterm-bug/bad/</code>). A <code>sleep 30</code> job was submitted, and one second later the worker got <code>kill -TERM</code>:</p>
+<pre>[14:37:23] $ client submit "sleep 30" 60  -&gt;  T00-1
+[14:37:24] $ kill -TERM 22589
+[14:37:26] after 2 s: worker 22589 STILL ALIVE
+[14:37:26] $ client status T00-1  -&gt;  T00-1 RUNNING
+[14:37:26] $ pgrep -xf 'sleep 30'  -&gt;  22597</pre>
+<p>The worker's own log stopped at <code>worker: started T00-1 (pid 22597, timeout 60s): sleep 30</code>: it never printed <code>SIGTERM, killing running jobs</code>.</p>
+<p><b>How the cause was found.</b> A stack sample of the stuck worker (<code>sample 22589 1</code>) showed its only thread in <code>main -&gt; read</code> for the whole second, not in <code>poll</code>. The worker blocks in <code>read</code> in one place only: reading a line from the server after <code>poll</code> reported the server socket readable. But the server had sent nothing. The cause: SIGTERM arrived while the worker slept in <code>poll</code>, so <code>poll</code> returned -1 with <code>errno == EINTR</code> and did not fill in <code>revents</code>. The old loop ignored that error and went on reading <code>revents</code> left over from the previous turn, when the server's <code>RUN T00-1</code> line had arrived. The server socket still "looked" readable, so the worker called <code>read</code> on it and waited for a line that never came. The byte the SIGTERM handler wrote into the self-pipe was never looked at.</p>
+<p><b>What was changed.</b> Before each <code>poll</code>, all <code>revents</code> are cleared, and an interrupted <code>poll</code> simply goes round the loop again. The handler's byte in the self-pipe then wakes the next <code>poll</code>, and the worker shuts down:</p>
+<pre>for (i = 0; i &lt; n; i++)
+    p[i].revents = 0;
+if (poll(p, (nfds_t)n, wait_ms) &lt; 0) {
+    if (errno == EINTR)
+        continue;</pre>
+<p>With the fix, the same run ends as row 12 expects (<code>report/evidence/sigterm-bug/good/</code>): <code>worker: SIGTERM, killing running jobs</code>, <code>T00-1 finished: SIGNAL 9</code>, status <code>T00-1 KILLED SIGNAL 9</code>, no <code>sleep 30</code> left. <code>tests/check.sh</code> prints <code>ALL 13 ROWS PASS</code>.</p>
+<h2>6. Who owns what</h2>
+<p>Team 6. Team leader: Ayubkhon Anvarov (U2010034). The same table is in <code>README.md</code>.</p>
+<table><tr><th>Component</th><th>Owner</th><th>Where</th></tr>
+<tr><td>Protocol and client</td><td>Otabek Ibragimov (U2310094)</td><td><code>src/client.c</code>, <code>src/common.h</code>, <code>docs/protocol.md</code></td></tr>
+<tr><td>Scheduler and policy</td><td>Ruslanbek Bozorov (U2310063)</td><td><code>src/server.c</code>: <code>pick_next</code>, <code>effective_prio</code>, <code>dispatch</code></td></tr>
+<tr><td>Worker and limits</td><td>Denis Tagayev (U2310263)</td><td><code>src/worker.c</code></td></tr>
+<tr><td>Durability and recovery</td><td>Abdulbosit Yo'ldoshev (U2310293)</td><td><code>src/server.c</code>: <code>apply</code>, <code>journal_line</code>, <code>set_state</code>, <code>recover</code>, cancel, worker disconnect</td></tr>
+<tr><td>Operations and report, with testing and load</td><td>Ayubkhon Anvarov (U2010034)</td><td><code>Makefile</code>, <code>tests/check.sh</code>, <code>.github/workflows/check.yml</code>, <code>report.pdf</code></td></tr></table>
+</body></html>
