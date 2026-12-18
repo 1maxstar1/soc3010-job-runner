@@ -40,6 +40,7 @@ struct wjob {
 };
 
 #define GRACE_MS 1000   /* a timed-out job gets this long to clean up after SIGTERM */
+#define CONNECT_WAIT 5  /* seconds we keep trying to reach the server at start */
 
 static struct wjob jobs[MAX_JOBS];
 static int server_fd = -1;
@@ -66,6 +67,38 @@ static void on_signal(int sig)
     int saved = errno;
     (void)!write(sig_pipe[1], &c, 1);
     errno = saved;
+}
+
+/* Like client_connect() in net.h, but it tries again every 100 ms for
+ * CONNECT_WAIT seconds. "./server 5000 & ./worker 127.0.0.1 5000 &" starts both
+ * in the same moment, and the server replays its journal before it listens:
+ * a worker that gave up at the first refusal would lose that race. */
+static int connect_to_server(const char *host, int port)
+{
+    char portstr[16];
+    struct addrinfo hints, *res;
+    int fd, tries;
+
+    snprintf(portstr, sizeof portstr, "%d", port);
+    memset(&hints, 0, sizeof hints);
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    if (getaddrinfo(host, portstr, &hints, &res) != 0) {
+        fprintf(stderr, "worker: unknown host %s\n", host);
+        exit(1);
+    }
+    for (tries = 0; tries < CONNECT_WAIT * 10; tries++) {
+        fd = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+        if (fd >= 0 && connect(fd, res->ai_addr, res->ai_addrlen) == 0) {
+            freeaddrinfo(res);
+            return fd;
+        }
+        if (fd >= 0)
+            close(fd);                   /* a failed socket is not reused */
+        usleep(100000);
+    }
+    fprintf(stderr, "worker: cannot connect to %s:%d\n", host, port);
+    exit(1);
 }
 
 /* ---------- starting a job ----------------------------------------------- */
@@ -305,6 +338,11 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IOLBF, 0);
     signal(SIGPIPE, SIG_IGN);
 
+    /* Connect first, install the handlers second: a SIGTERM while we are
+     * still trying to connect just ends the worker, which has no jobs yet. */
+    server_fd = connect_to_server(argv[1], port);
+    set_flags(server_fd, 1, 0);
+
     if (pipe(sig_pipe) != 0) {
         perror("pipe");
         return 1;
@@ -318,9 +356,6 @@ int main(int argc, char **argv)
     sigaction(SIGCHLD, &sa, NULL);
     sigaction(SIGTERM, &sa, NULL);
     sigaction(SIGINT, &sa, NULL);
-
-    server_fd = client_connect(argv[1], port);   /* net.h */
-    set_flags(server_fd, 1, 0);
     printf("worker: connected to %s:%d, K=%d\n", argv[1], port, k);
     if (send_line(server_fd, "HELLO %d", k) != 0) {
         fprintf(stderr, "worker: cannot talk to the server\n");
